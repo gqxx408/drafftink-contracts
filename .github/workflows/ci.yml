@@ -12,9 +12,6 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
 
-defaults:
-  run:
-    working-directory: drafftink-contracts
 
 jobs:
   verify:
