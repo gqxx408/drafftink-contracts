@@ -1,0 +1,16 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# ts-rs 生成物由 cargo test --release 自动产出，源头在本 crate，不入库
+# （packages/drafftink-ui/src/types/ 由 ui 仓库管理）
+
+# 环境变量
+.env
+.env.*
+!.env.example
+
+# 日志与系统文件
+*.log
+.DS_Store
+Thumbs.db

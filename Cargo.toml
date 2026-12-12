@@ -1,0 +1,20 @@
+[package]
+name = "drafftink-contracts"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "drafftink 产品线的跨产品 DTO、事件与稳定错误码契约；零 I/O、零 FFI、零运行时依赖"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+# latex_norm 为纯字符串归一化，regex/once_cell 只用于编译期预编译规则，无 IO/网络依赖。
+regex = "1"
+once_cell = "1"
+
+[dev-dependencies]
+serde_json = "1"
+# 从 Rust DTO 自动生成 TS 类型；只在 cargo test 时派生与导出，生产构建零依赖。
+# chrono-impl 让 DateTime<Utc> 映射为 TS string（ISO 8601），事件/卡券 DTO 需要。
+ts-rs = { version = "12", features = ["chrono-impl"] }
