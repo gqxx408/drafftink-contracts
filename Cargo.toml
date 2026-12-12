@@ -2,7 +2,7 @@
 name = "drafftink-contracts"
 version = "0.1.0"
 edition = "2021"
-license = "AGPL-3.0-only"
+license = "Apache-2.0"
 description = "drafftink 产品线的跨产品 DTO、事件与稳定错误码契约；零 I/O、零 FFI、零运行时依赖"
 
 [dependencies]
