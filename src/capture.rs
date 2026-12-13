@@ -72,6 +72,11 @@ impl CaptureRef {
         ) {
             return Err(ContractError::Invalid);
         }
+        // captured_at 在 wire 上是 String（camera/drn 手写等价结构，改类型会破坏兼容），
+        // 但至少要是合法的 RFC3339 时间戳，避免脏数据进入 .drn 与时间线排序。
+        if chrono::DateTime::parse_from_rfc3339(&self.captured_at).is_err() {
+            return Err(ContractError::Invalid);
+        }
         Ok(())
     }
 
@@ -140,6 +145,22 @@ mod tests {
         let mut c = sample();
         c.mime = "application/pdf".into();
         assert_eq!(c.validate(), Err(ContractError::Invalid));
+    }
+
+    #[test]
+    fn capture_ref_rejects_invalid_captured_at() {
+        let mut c = sample();
+        c.captured_at = "not-a-timestamp".into();
+        assert_eq!(c.validate(), Err(ContractError::Invalid));
+
+        let mut c = sample();
+        c.captured_at = "2026-13-99T99:99:99Z".into(); // 格式对但日期非法
+        assert_eq!(c.validate(), Err(ContractError::Invalid));
+
+        // 合法 RFC3339（含时区偏移）应通过。
+        let mut c = sample();
+        c.captured_at = "2026-12-06T20:00:00+08:00".into();
+        assert!(c.validate().is_ok());
     }
 
     #[test]

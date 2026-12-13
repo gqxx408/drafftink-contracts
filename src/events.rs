@@ -146,6 +146,12 @@ pub struct EventEnvelope {
     pub occurred_at: DateTime<Utc>,
     pub actor: Actor,
     pub payload: EventPayload,
+    /// 因果前置事件的 event_id（如「成绩发布」由「成绩录入」触发）。
+    /// 消费方据此校验因果键完整性；空表示根事件。
+    /// wire 兼容：`#[serde(default)]` 让旧 JSON 缺字段时可解析；
+    /// `skip_serializing_if` 保证空值时黄金 V1 样本的字节完全不变。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub causes: Vec<String>,
 }
 
 impl EventEnvelope {
@@ -163,6 +169,24 @@ impl EventEnvelope {
             return Err(ContractError::UnsupportedVersion);
         }
         if self.event_id.is_empty() || !self.actor.is_well_formed() {
+            return Err(ContractError::Invalid);
+        }
+        // 因果键完整性：不得自引用、不得空 id、不得重复。
+        // 用 HashSet 去重，避免 O(n²) 且顺带抓住重复前置事件。
+        if self
+            .causes
+            .iter()
+            .any(|c| c.is_empty() || c == &self.event_id)
+        {
+            return Err(ContractError::Invalid);
+        }
+        if self
+            .causes
+            .iter()
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            != self.causes.len()
+        {
             return Err(ContractError::Invalid);
         }
         if !self.actor.scope.allows_school(self.payload.school_id()) {
@@ -193,6 +217,7 @@ mod tests {
                 file_id: "file-1".into(),
                 content_hash: "a".repeat(64),
             },
+            causes: vec![],
         }
     }
 
@@ -233,6 +258,37 @@ mod tests {
             file_id: "file-1".into(),
         };
         assert_eq!(e.validate(), Err(ContractError::ScopeDenied));
+    }
+
+    #[test]
+    fn causes_defaults_empty_and_round_trips() {
+        // 旧 JSON（无 causes 字段）必须能解析，且默认空。
+        let old: EventEnvelope = serde_json::from_str(GOLDEN_V1_FILE_UPLOADED).unwrap();
+        assert!(old.causes.is_empty());
+
+        // 有因果键时正常往返。
+        let mut e = envelope();
+        e.causes = vec!["evt-root-1".into(), "evt-root-2".into()];
+        assert!(e.validate().is_ok());
+        let json = serde_json::to_string(&e).unwrap();
+        assert!(json.contains("\"causes\":[\"evt-root-1\",\"evt-root-2\"]"));
+        let back: EventEnvelope = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, e);
+    }
+
+    #[test]
+    fn causes_reject_self_reference_empty_and_duplicates() {
+        let mut e = envelope();
+        e.causes = vec!["evt-1".into()]; // 自引用
+        assert_eq!(e.validate(), Err(ContractError::Invalid));
+
+        let mut e = envelope();
+        e.causes = vec![String::new()]; // 空 id
+        assert_eq!(e.validate(), Err(ContractError::Invalid));
+
+        let mut e = envelope();
+        e.causes = vec!["evt-a".into(), "evt-a".into()]; // 重复
+        assert_eq!(e.validate(), Err(ContractError::Invalid));
     }
 
     /// v1 wire 格式的黄金样本。字段改名、类型变更、tag 变化都会让本测试失败，
