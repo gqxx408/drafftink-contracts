@@ -49,7 +49,7 @@ drafftink-contracts = { path = "../../../drafftink-contracts" }
 - 文件：`<ticket>.jpg`（图片）+ `<ticket>.json`（`CaptureRef`），消费后写 `<ticket>.done`；
 - 深链：`drafftink://notes/import?ticket=<uuid>`，只传 ticket，不传字节与路径；drn 桌面壳注册 `tauri-plugin-deep-link` + `single-instance`（deep-link feature），并在 `tauri.conf.json` 声明 `drafftink` scheme。注意协议注册只在打包安装后生效，`tauri dev` 开发态请用共享目录扫描兜底；
 - 校验：版本、简单文件名（拒绝 `..` 与分隔符）、大小上限 8 MiB、SHA-256、MIME；
-- camera 是 GPL-3.0，drn 是独立仓库，两者**不链接本 crate**，按上述字段手写等价结构；本模块是唯一口径真源。
+- camera 是 GPL-3.0、drn 是独立仓库，两者均**直接链接本 crate**（Apache-2.0 与 GPL-3.0 单向兼容），共用同一份 `CaptureRef` 字段定义；本模块是唯一口径真源。早期因本 crate 为 AGPL-3.0-only 而手写等价结构，已随许可证变更统一。
 
 ## 版本策略
 

@@ -23,7 +23,7 @@ drafftink-contracts = { path = "../../../drafftink-contracts" }
 
 - 直接复用 `EventEnvelope`、`EventPayload`、`AccessClaims`、`CapabilityClaims`、`FileRef`、`LinkCard`、`FormulaAsset` 等 DTO，不在产品侧手写等价 wire 结构；也不得把契约字段复制到私有 struct 后再 serde 转发。
 - ports 层（如 `homework-ports` / `im-ports`）依赖本 crate，内核只依赖 ports；API 层发布 `EventEnvelope`，outbox 按 `event_id` 幂等重放。
-- 展台拍照交接的 camera 与 drn 因许可证原因不链接本 crate，按 `capture` 模块的字段手写等价结构；本模块仍是唯一口径真源。
+- 展台拍照交接的 camera 与 drn 直接依赖本 crate 的 `capture` 模块（本 crate 为 Apache-2.0，与 GPL-3.0 单向兼容），共用一份字段定义。早期因本 crate 曾是 AGPL-3.0-only 而手写等价结构，许可证变更后已统一，勿再复制字段到私有 struct。
 - 加入 path 依赖后各产品 `Cargo.lock` 会更新，属于预期变更。
 
 ## 稳定错误码
