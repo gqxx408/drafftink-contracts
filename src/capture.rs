@@ -1,8 +1,9 @@
 //! 展台拍照跨产品交接契约。
 //!
 //! 本模块只定义 wire 格式与纯校验 helper，不做 I/O、不写文件、不拉起进程。
-//! camera（GPL-3.0）与 drn（独立仓库）不直接链接本 crate（许可证边界），
-//! 而是按这里的字段手写等价结构；本文件是两者的唯一口径真源。
+//! camera（GPL-3.0）与 drn（独立仓库）均直接依赖本 crate：contracts 是
+//! Apache-2.0，与 GPL-3.0 单向兼容，字段定义只有一份，无需手写等价结构。
+//! 本文件是两者的唯一口径真源。
 
 use serde::{Deserialize, Serialize};
 
@@ -72,8 +73,9 @@ impl CaptureRef {
         ) {
             return Err(ContractError::Invalid);
         }
-        // captured_at 在 wire 上是 String（camera/drn 手写等价结构，改类型会破坏兼容），
+        // captured_at 在 wire 上是 String（历史 wire 格式，改类型会破坏兼容），
         // 但至少要是合法的 RFC3339 时间戳，避免脏数据进入 .drn 与时间线排序。
+        // camera 与 drn 均直接依赖本 crate，字段定义只有一份。
         if chrono::DateTime::parse_from_rfc3339(&self.captured_at).is_err() {
             return Err(ContractError::Invalid);
         }
