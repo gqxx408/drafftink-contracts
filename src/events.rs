@@ -21,6 +21,8 @@ pub enum EventKind {
     PaperPublished,
     FormulaExported,
     GradeUpdated,
+    /// 成绩经双人复核后正式发布。与 GradeUpdated（草稿录入）区分。
+    GradePublished,
     AttendanceMarked,
     TimetableChanged,
     FileUploaded,
@@ -36,6 +38,7 @@ impl EventKind {
             Self::PaperPublished => "paper.published",
             Self::FormulaExported => "formula.exported",
             Self::GradeUpdated => "grade.updated",
+            Self::GradePublished => "grade.published",
             Self::AttendanceMarked => "attendance.marked",
             Self::TimetableChanged => "timetable.changed",
             Self::FileUploaded => "file.uploaded",
@@ -72,6 +75,14 @@ pub enum EventPayload {
         class_id: ClassId,
         subject_id: SubjectId,
         record_id: String,
+    },
+    /// 成绩发布：只带稳定引用与复核 ID，分数/评语由订阅方按 record_id 同步拉取。
+    GradePublished {
+        school_id: SchoolId,
+        class_id: ClassId,
+        subject_id: SubjectId,
+        record_id: String,
+        review_id: String,
     },
     AttendanceMarked {
         school_id: SchoolId,
@@ -111,6 +122,7 @@ impl EventPayload {
             Self::PaperPublished { .. } => EventKind::PaperPublished,
             Self::FormulaExported { .. } => EventKind::FormulaExported,
             Self::GradeUpdated { .. } => EventKind::GradeUpdated,
+            Self::GradePublished { .. } => EventKind::GradePublished,
             Self::AttendanceMarked { .. } => EventKind::AttendanceMarked,
             Self::TimetableChanged { .. } => EventKind::TimetableChanged,
             Self::FileUploaded { .. } => EventKind::FileUploaded,
@@ -125,6 +137,7 @@ impl EventPayload {
             Self::PaperPublished { school_id, .. }
             | Self::FormulaExported { school_id, .. }
             | Self::GradeUpdated { school_id, .. }
+            | Self::GradePublished { school_id, .. }
             | Self::AttendanceMarked { school_id, .. }
             | Self::TimetableChanged { school_id, .. }
             | Self::FileUploaded { school_id, .. }
@@ -226,6 +239,7 @@ mod tests {
         assert_eq!(EventKind::PaperPublished.topic(), "paper.published");
         assert_eq!(EventKind::FormulaExported.topic(), "formula.exported");
         assert_eq!(EventKind::GradeUpdated.topic(), "grade.updated");
+        assert_eq!(EventKind::GradePublished.topic(), "grade.published");
         assert_eq!(EventKind::AttendanceMarked.topic(), "attendance.marked");
         assert_eq!(EventKind::TimetableChanged.topic(), "timetable.changed");
         assert_eq!(EventKind::FileUploaded.topic(), "file.uploaded");
@@ -235,6 +249,25 @@ mod tests {
             EventKind::FileVersionCreated.topic(),
             "file.version_created"
         );
+    }
+
+    #[test]
+    fn grade_published_carries_references_only() {
+        let payload = EventPayload::GradePublished {
+            school_id: "school-1".into(),
+            class_id: "class-1".into(),
+            subject_id: "math".into(),
+            record_id: "grade-1".into(),
+            review_id: "review-1".into(),
+        };
+        assert_eq!(payload.kind(), EventKind::GradePublished);
+        assert_eq!(payload.school_id(), "school-1");
+        let json = serde_json::to_string(&payload).unwrap();
+        assert!(json.contains("grade-1"));
+        assert!(!json.contains("score"));
+        assert!(!json.contains("comment"));
+        let parsed: EventPayload = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed, payload);
     }
 
     #[test]
