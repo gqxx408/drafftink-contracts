@@ -22,6 +22,7 @@
 //! [`events::SCHEMA_VERSION`] 是事件信封版本。新增可选字段属于兼容变更；
 //! 删除字段、改字段类型、改枚举 tag 属于破坏性变更，必须提升该常量并保留旧版解析路径。
 
+pub mod answer_judge;
 pub mod assets;
 pub mod capture;
 pub mod error;
@@ -29,6 +30,7 @@ pub mod events;
 pub mod identity;
 pub mod latex_norm;
 
+pub use answer_judge::{infer_answer_kind, judge_answer, AnswerKind, AnswerVerdict, GradeSource};
 pub use assets::{FileRef, FormulaAsset, LinkCard};
 pub use capture::{
     safe_file_name, CaptureRef, CaptureSource, HANDOFF_VERSION, IMAGE_FORMAT_JPEG,

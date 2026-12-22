@@ -21,6 +21,7 @@ drafftink 产品线的跨产品契约 crate：稳定 DTO、事件信封、能力
 | `events` | `EventEnvelope`、`EventPayload`、`EventKind`、`SCHEMA_VERSION = 1`，含 topic 映射与校验 |
 | `error` | `ContractError`、`ErrorPayload`、`ContractResult`，稳定码 `E_CONTRACT_*` |
 | `latex_norm` | `norm_latex` / `strip_outer_braces`，PP-FormulaNet-S 配套 LaTeX 归一化的唯一 Rust 实现 |
+| `answer_judge` | `judge_answer` / `AnswerVerdict` / `GradeSource`，数值、LaTeX、文本答案归一与客观判分 |
 
 Wire 约定：结构体字段 `camelCase`，枚举值 `snake_case`，事件 topic 为 `domain.action`（如 `paper.published`）。
 
