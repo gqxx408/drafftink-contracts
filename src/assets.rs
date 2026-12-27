@@ -44,11 +44,14 @@ impl FileRef {
 #[cfg_attr(test, ts(export, export_to = "../../packages/drafftink-ui/src/types/"))]
 pub enum LinkCard {
     /// 白板快照：默认分享不可变 `.drn` 快照，而非实时协作会话。
+    /// `file` 为网盘 `FileRef` 引用（P5），旧卡缺省时仍按 `doc_hash` 深链解析。
     Whiteboard {
         doc_hash: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         node_id: Option<String>,
         capability_jti: CapabilityJti,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        file: Option<FileRef>,
     },
     /// 试卷卡：按试卷 ID 与 commit 拉结构，错题本不复制整份卷子。
     Paper {
@@ -62,6 +65,57 @@ pub enum LinkCard {
         file: FileRef,
         capability_jti: CapabilityJti,
     },
+}
+
+/// IM 白板快照卡载荷（`msg_type=9`）：默认分享不可变 `.drn` 快照。
+///
+/// 卡片只携带网盘 [`FileRef`] 与能力卡券 ID，不含文件字节；`doc_hash` 是 `.drn`
+/// 快照字节的 SHA-256，供端侧校验内容未被替换。深链由 [`whiteboard_card_deep_link`] 生成。
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, ts(export, export_to = "../../packages/drafftink-ui/src/types/"))]
+pub struct WhiteboardCardPayload {
+    pub title: String,
+    pub doc_hash: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
+    pub file: FileRef,
+    pub capability_jti: CapabilityJti,
+}
+
+impl WhiteboardCardPayload {
+    pub fn is_well_formed(&self) -> bool {
+        !self.title.trim().is_empty()
+            && self.doc_hash.len() == 64
+            && self.doc_hash.bytes().all(|b| b.is_ascii_hexdigit())
+            && self.file.is_well_formed()
+            && !self.capability_jti.is_empty()
+    }
+}
+
+/// 白板快照卡深链：只传不透明引用（网盘 file_id、能力卡券 jti 与文档哈希），
+/// 由 drn 经深链打开只读快照——延续“默认分享快照而非实时协作”的约束。
+pub fn whiteboard_card_deep_link(file_id: &str, capability_jti: &str, doc_hash: &str) -> String {
+    format!(
+        "drafftink://notes/open?file={}&cap={}&hash={}",
+        urlencode(file_id),
+        urlencode(capability_jti),
+        urlencode(doc_hash)
+    )
+}
+
+fn urlencode(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for b in raw.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
 }
 
 /// 错题本 OCR 公式资产。只有人工校对确认后的资产才能进入组卷。
@@ -122,6 +176,47 @@ mod tests {
         assert!(json.contains("\"type\":\"paper\""));
         let back: LinkCard = serde_json::from_str(&json).unwrap();
         assert_eq!(back, card);
+    }
+
+    #[test]
+    fn whiteboard_card_payload_round_trip_and_validation() {
+        let card = WhiteboardCardPayload {
+            title: "一次函数板书".into(),
+            doc_hash: "c".repeat(64),
+            node_id: Some("node-1".into()),
+            file: file_ref(),
+            capability_jti: "jti-1".into(),
+        };
+        assert!(card.is_well_formed());
+        let json = serde_json::to_string(&card).unwrap();
+        assert!(json.contains("\"docHash\""));
+        assert!(json.contains("\"capabilityJti\""));
+        let back: WhiteboardCardPayload = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, card);
+
+        let mut bad = card.clone();
+        bad.doc_hash = "not-a-sha256".into();
+        assert!(!bad.is_well_formed());
+        bad = card.clone();
+        bad.title = "  ".into();
+        assert!(!bad.is_well_formed());
+        bad = card.clone();
+        bad.capability_jti = String::new();
+        assert!(!bad.is_well_formed());
+        bad = card;
+        bad.file.content_hash = "xyz".into();
+        assert!(!bad.is_well_formed());
+    }
+
+    #[test]
+    fn whiteboard_deep_link_encodes_references_only() {
+        let link = whiteboard_card_deep_link("file 1", "jti/1", &"d".repeat(64));
+        assert!(link.starts_with("drafftink://notes/open?file=file%201&cap=jti%2F1&hash="));
+        assert!(!link.contains(' '));
+        // 旧白板卡（无 file 字段）仍可反序列化：兼容性保护。
+        let legacy = r#"{"type":"whiteboard","doc_hash":"h","capability_jti":"j"}"#;
+        let card: LinkCard = serde_json::from_str(legacy).unwrap();
+        assert!(matches!(card, LinkCard::Whiteboard { file: None, .. }));
     }
 
     #[test]

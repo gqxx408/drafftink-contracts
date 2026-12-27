@@ -33,7 +33,9 @@ pub mod latex_norm;
 pub mod paper_snapshot;
 
 pub use answer_judge::{infer_answer_kind, judge_answer, AnswerKind, AnswerVerdict, GradeSource};
-pub use assets::{FileRef, FormulaAsset, LinkCard};
+pub use assets::{
+    whiteboard_card_deep_link, FileRef, FormulaAsset, LinkCard, WhiteboardCardPayload,
+};
 pub use capture::{
     safe_file_name, CaptureRef, CaptureSource, HANDOFF_VERSION, IMAGE_FORMAT_JPEG,
     IMAGE_FORMAT_PNG, IMAGE_FORMAT_WEBP, MAX_HANDOFF_BYTES,
