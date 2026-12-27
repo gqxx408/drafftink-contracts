@@ -17,18 +17,13 @@ pub enum AnswerKind {
 }
 
 /// 判分来源：用户自评、客观判定、用户覆盖客观判定。
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum GradeSource {
+    #[default]
     SelfGrade,
     Objective,
     Overridden,
-}
-
-impl Default for GradeSource {
-    fn default() -> Self {
-        Self::SelfGrade
-    }
 }
 
 impl GradeSource {
