@@ -27,8 +27,10 @@ pub mod assets;
 pub mod capture;
 pub mod error;
 pub mod events;
+pub mod exchange;
 pub mod identity;
 pub mod latex_norm;
+pub mod paper_snapshot;
 
 pub use answer_judge::{infer_answer_kind, judge_answer, AnswerKind, AnswerVerdict, GradeSource};
 pub use assets::{FileRef, FormulaAsset, LinkCard};
@@ -38,8 +40,16 @@ pub use capture::{
 };
 pub use error::{ContractError, ContractResult, ErrorPayload};
 pub use events::{EventEnvelope, EventKind, EventPayload, SCHEMA_VERSION};
+pub use exchange::{
+    compute_question_stats, ExchangeAnswer, ExchangePaperRef, ExchangeQuestion,
+    ExchangeQuestionKind, ExchangeResponse, ExchangeResultPackage, ExchangeStudent,
+    HomeworkPackage, ItemScore, QuestionStat, StudentResult,
+};
 pub use identity::{
     AccessClaims, Actor, ActorId, ActorRole, Capability, CapabilityClaims, CapabilityJti, ClassId,
     SchoolId, Scope, SubjectId,
 };
 pub use latex_norm::{norm_latex, strip_outer_braces};
+pub use paper_snapshot::{
+    PaperSnapshot, PaperSource, SnapshotItem, SnapshotOption, PAPER_SNAPSHOT_VERSION,
+};
