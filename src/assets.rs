@@ -118,6 +118,41 @@ fn urlencode(raw: &str) -> String {
     out
 }
 
+/// IM 试卷卡载荷（`msg_type=10`）：分享 examgen 试卷的不可变引用（paper_id + commit）。
+///
+/// 卡片不携带试卷内容——收卡端凭能力卡券按引用拉取（`GET /api/papers/by-ref`），
+/// 错题本收卷时同样只落 `{paperId, commit, itemId}` 溯源，不复制整份卷子。
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, ts(export, export_to = "../../packages/drafftink-ui/src/types/"))]
+pub struct PaperCardPayload {
+    pub title: String,
+    pub paper_id: String,
+    pub commit: String,
+    pub capability_jti: CapabilityJti,
+}
+
+impl PaperCardPayload {
+    pub fn is_well_formed(&self) -> bool {
+        !self.title.trim().is_empty()
+            && !self.paper_id.trim().is_empty()
+            && !self.commit.trim().is_empty()
+            && !self.capability_jti.is_empty()
+    }
+}
+
+/// 试卷卡深链：只传不透明引用（试卷 ID、commit、能力卡券 jti），
+/// 由 examgen 经深链打开只读试卷预览。
+pub fn paper_card_deep_link(paper_id: &str, commit: &str, capability_jti: &str) -> String {
+    format!(
+        "drafftink://examgen/open?paper={}&commit={}&cap={}",
+        urlencode(paper_id),
+        urlencode(commit),
+        urlencode(capability_jti)
+    )
+}
+
 /// 错题本 OCR 公式资产。只有人工校对确认后的资产才能进入组卷。
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -206,6 +241,41 @@ mod tests {
         bad = card;
         bad.file.content_hash = "xyz".into();
         assert!(!bad.is_well_formed());
+    }
+
+    #[test]
+    fn paper_card_payload_round_trip_and_validation() {
+        let card = PaperCardPayload {
+            title: "期中数学卷".into(),
+            paper_id: "paper-1".into(),
+            commit: "abc123".into(),
+            capability_jti: "jti-1".into(),
+        };
+        assert!(card.is_well_formed());
+        let json = serde_json::to_string(&card).unwrap();
+        assert!(json.contains("\"paperId\""));
+        assert!(json.contains("\"capabilityJti\""));
+        let back: PaperCardPayload = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, card);
+
+        let mut bad = card.clone();
+        bad.title = "  ".into();
+        assert!(!bad.is_well_formed());
+        bad = card.clone();
+        bad.paper_id = String::new();
+        assert!(!bad.is_well_formed());
+        bad = card.clone();
+        bad.commit = " ".into();
+        assert!(!bad.is_well_formed());
+        bad = card.clone();
+        bad.capability_jti = String::new();
+        assert!(!bad.is_well_formed());
+
+        let link = paper_card_deep_link("paper 1", "c/1", "jti/1");
+        assert!(
+            link.starts_with("drafftink://examgen/open?paper=paper%201&commit=c%2F1&cap=jti%2F1")
+        );
+        assert!(!link.contains(' '));
     }
 
     #[test]

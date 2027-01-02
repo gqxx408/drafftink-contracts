@@ -24,6 +24,7 @@
 
 pub mod answer_judge;
 pub mod assets;
+pub mod audit;
 pub mod capture;
 pub mod error;
 pub mod events;
@@ -34,8 +35,10 @@ pub mod paper_snapshot;
 
 pub use answer_judge::{infer_answer_kind, judge_answer, AnswerKind, AnswerVerdict, GradeSource};
 pub use assets::{
-    whiteboard_card_deep_link, FileRef, FormulaAsset, LinkCard, WhiteboardCardPayload,
+    paper_card_deep_link, whiteboard_card_deep_link, FileRef, FormulaAsset, LinkCard,
+    PaperCardPayload, WhiteboardCardPayload,
 };
+pub use audit::{audit_action, AuditEvent, AUDIT_SCHEMA_VERSION, RESULT_DENIED, RESULT_OK};
 pub use capture::{
     safe_file_name, CaptureRef, CaptureSource, HANDOFF_VERSION, IMAGE_FORMAT_JPEG,
     IMAGE_FORMAT_PNG, IMAGE_FORMAT_WEBP, MAX_HANDOFF_BYTES,
